@@ -22,6 +22,18 @@ FALLBACK_TEMPLATE: Final[str] = (
 )
 IMAGE_SEND_FAILED_HINT: Final[str] = "\n\n（图片发送失败，仅展示文字信息）"
 
+# 排行榜
+GROUP_ONLY_HINT: Final[str] = "小猪群排行只能在群聊中查看哦！"
+RANK_EMPTY_HINT: Final[str] = "暂时还没有排行数据，快抽一只小猪上榜吧！"
+RANK_FALLBACK_TEMPLATE: Final[str] = "{content}"
+
+# 图鉴
+ATLAS_FALLBACK_TEMPLATE: Final[str] = (
+    "【小猪图鉴】{nickname}\n已解锁 {unlocked}/{total} 种（{progress:.1f}%）\n"
+    "最近解锁：{recent}{page_hint}"
+)
+ATLAS_EMPTY_RECENT: Final[str] = "暂无"
+
 # 渲染占位
 IMAGE_LOAD_FAILED: Final[str] = "图片加载失败"
 

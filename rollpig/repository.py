@@ -58,6 +58,13 @@ class PigRepository:
             self._logger.error("小猪信息为空或不存在，请检查资源文件！")
         return pigs
 
+    def find_by_id(self, pig_id: str) -> Pig | None:
+        """按 ID 查找小猪档案；找不到返回 ``None``。"""
+        for pig in self._pigs:
+            if pig.id == pig_id:
+                return pig
+        return None
+
     def find_image(self, pig_id: str) -> Path | None:
         """按 ID 在图片目录中查找图片，支持多种扩展名。"""
         for extension in IMAGE_EXTENSIONS:

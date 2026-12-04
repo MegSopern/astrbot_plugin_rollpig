@@ -19,10 +19,14 @@ from .models import Pig
 
 @dataclass(frozen=True, slots=True)
 class TargetDecision:
-    """解析结果；``message`` 非空表示应当直接回绝，不再抽签。"""
+    """解析结果；``message`` 非空表示应当直接回绝，不再抽签。
+
+    ``target_name`` 是消息自带的目标昵称（At.name），无则为空。
+    """
 
     user_id: str
     message: str = ""
+    target_name: str = ""
 
     @property
     def rejected(self) -> bool:
@@ -50,19 +54,46 @@ class AtTargetResolver:
         if len(event.message_str.strip().split()) < 2 or not mentioned:
             return TargetDecision(sender_id)
 
-        target_id = mentioned[0]
+        at_segments = self._mentioned_segments(event)
+        target_id = str(at_segments[0].qq)
         if self._settings.is_admin(target_id):
             return TargetDecision(sender_id, messages.ADMIN_TARGET_REJECTED)
-        return TargetDecision(target_id)
+        # 消息自带的被 @ 者昵称（平台可能未提供，为空时由上层再查 API）
+        target_name = str(getattr(at_segments[0], "name", "") or "").strip()
+        return TargetDecision(target_id, target_name=target_name)
 
     @staticmethod
     def _mentioned_ids(event: AstrMessageEvent) -> list[str]:
         """取出被 @ 的用户 ID（排除机器人自己）。"""
+        return [str(seg.qq) for seg in AtTargetResolver._mentioned_segments(event)]
+
+    @staticmethod
+    def _mentioned_segments(event: AstrMessageEvent) -> list:
+        """取出被 @ 的 At 段（排除机器人自己），保留 name 供昵称使用。"""
         return [
+            segment
+            for segment in event.get_messages()
+            if isinstance(segment, Comp.At) and str(segment.qq) != event.get_self_id()
+        ]
+
+
+class AtlasTargetResolver:
+    """图鉴入站：只有管理员能通过 @ 查看他人图鉴，普通用户只能看自己。"""
+
+    def __init__(self, settings: PluginSettings) -> None:
+        self._settings = settings
+
+    def resolve(self, event: AstrMessageEvent) -> str:
+        """返回要查询的用户 ID。"""
+        sender_id = event.get_sender_id()
+        if not self._settings.is_admin(sender_id):
+            return sender_id
+        mentioned = [
             str(segment.qq)
             for segment in event.get_messages()
             if isinstance(segment, Comp.At) and str(segment.qq) != event.get_self_id()
         ]
+        return mentioned[0] if mentioned else sender_id
 
 
 class PigPresenter:

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image as PILImage
-from PIL import ImageDraw
+from PIL import ImageDraw, ImageOps
 
 from . import messages
 from .models import Pig
@@ -180,14 +180,9 @@ class AvatarBlock(ContentBlock):
         size = self._spec.avatar_size
         try:
             with PILImage.open(self._image_path) as source:
-                source.thumbnail((size, size))
-                if source.size == (size, size):
-                    return source.copy()
-                half = size // 2
-                center_x, center_y = source.width // 2, source.height // 2
-                return source.crop(
-                    (center_x - half, center_y - half, center_x + half, center_y + half)
-                )
+                # ImageOps.fit 先等比放大到覆盖目标尺寸再居中裁剪，
+                # 避免 thumbnail 只缩不放时小图 crop 越界产生的黑边。
+                return ImageOps.fit(source, (size, size), method=PILImage.Resampling.LANCZOS)
         except Exception as exc:  # 图片损坏 / 格式不支持
             self._logger.error("加载小猪图片失败：%s", exc)
             return None
@@ -277,21 +272,29 @@ class PigCardRenderer:
         self._logger = logger
 
     def render(self, pig: Pig) -> Path | None:
-        """渲染并返回临时文件路径；失败返回 ``None``。"""
-        spec = self._spec
-        canvas = PILImage.new("RGB", (spec.width, spec.height), spec.background)
-        drawer = ImageDraw.Draw(canvas)
+        """渲染并返回临时文件路径；失败返回 ``None``。
 
-        blocks = self._compose_blocks(pig)
-        total_height = sum(block.layout(spec.width) for block in blocks)
-        top = int((spec.height - total_height) // 2)
+        与排行/图鉴渲染器一致，自身兜底所有异常，避免冒泡到事件处理器
+        导致用户收不到任何消息（调用方另有文字/原始图片降级）。
+        """
+        try:
+            spec = self._spec
+            canvas = PILImage.new("RGB", (spec.width, spec.height), spec.background)
+            drawer = ImageDraw.Draw(canvas)
 
-        for block in blocks:
-            top += block.gap_before
-            block.draw(canvas, drawer, top, spec.width)
-            top += block.content_height
+            blocks = self._compose_blocks(pig)
+            total_height = sum(block.layout(spec.width) for block in blocks)
+            top = int((spec.height - total_height) // 2)
 
-        return self._save(canvas)
+            for block in blocks:
+                top += block.gap_before
+                block.draw(canvas, drawer, top, spec.width)
+                top += block.content_height
+
+            return self._save(canvas)
+        except Exception as exc:
+            self._logger.error("卡片渲染失败：%s", exc)
+            return None
 
     def _compose_blocks(self, pig: Pig) -> list[ContentBlock]:
         """按展示顺序组装内容块。"""
