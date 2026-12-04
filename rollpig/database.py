@@ -159,7 +159,7 @@ class PigDatabase:
         """
         stamp = created_at or datetime.now().isoformat(timespec="seconds")
         head = (user_id, group_id, pig_id, draw_date, nickname, int(is_new))
-        # 显式指定序号走固定 INSERT（供自检/测试复现唯一约束）；否则走原子取号
+        # 显式指定序号走固定 INSERT；否则走原子取号
         if draw_seq is not None:
             sql = (
                 "INSERT INTO draws(user_id, group_id, pig_id, draw_date, nickname, is_new, draw_seq, created_at) "

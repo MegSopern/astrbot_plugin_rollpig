@@ -180,9 +180,10 @@ class AvatarBlock(ContentBlock):
         size = self._spec.avatar_size
         try:
             with PILImage.open(self._image_path) as source:
-                # ImageOps.fit 先等比放大到覆盖目标尺寸再居中裁剪，
-                # 避免 thumbnail 只缩不放时小图 crop 越界产生的黑边。
-                return ImageOps.fit(source, (size, size), method=PILImage.Resampling.LANCZOS)
+                # 调色板图的 tRNS 透明信息在转换为 RGBA 后才进入遮罩
+                image = source.convert("RGBA")
+                # 等比缩放至覆盖目标尺寸后居中裁剪
+                return ImageOps.fit(image, (size, size), method=PILImage.Resampling.LANCZOS)
         except Exception as exc:  # 图片损坏 / 格式不支持
             self._logger.error("加载小猪图片失败：%s", exc)
             return None
@@ -197,8 +198,7 @@ class AvatarBlock(ContentBlock):
         size = self._spec.avatar_size
         left = (width - size) // 2
         if self._image is not None:
-            mask = self._image if self._image.mode == "RGBA" else None
-            canvas.paste(self._image, (left, top), mask=mask)
+            canvas.paste(self._image, (left, top), mask=self._image.getchannel("A"))
             return
 
         text = messages.IMAGE_LOAD_FAILED

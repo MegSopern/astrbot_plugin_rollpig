@@ -5,7 +5,7 @@
 # astrbot_plugin_rollpig
 _✨ [astrbot](https://github.com/AstrBotDevs/AstrBot) 今日小猪 ✨_ 
 
-[![Version](https://img.shields.io/badge/Version-1.7.0-red.svg)](https://github.com/MegSopern/astrbot_plugin_rollpig/releases)
+[![Version](https://img.shields.io/badge/Version-1.7.1-red.svg)](https://github.com/MegSopern/astrbot_plugin_rollpig/releases)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![AstrBot](https://img.shields.io/badge/AstrBot-4.24%2B-orange.svg)](https://github.com/Soulter/AstrBot)

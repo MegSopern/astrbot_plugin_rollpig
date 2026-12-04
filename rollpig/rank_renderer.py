@@ -4,7 +4,7 @@
 - 领奖台整体上移 160px，尺寸不变；TOP3 金银铜徽章 + 冠军金色光环
 - 下方双列排行，默认每列 13 条、共 26 条，38px 头像 / 48px 卡片
 - 徽章辉光用径向渐变（无可见圆环边界），冠军头像保留多层椭圆光环
-- 底部文案「全体排行 / ROLLPIG RANKING」
+- 底部文案「排行范围 / ROLLPIG RANKING」，排行范围取自 board.scope_label
 
 所有合成都在 RGBA 图层上完成，避免半透明色被当成不透明像素写入。
 """
@@ -17,6 +17,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from .font_fallback import draw_text
 from .ranking import RankBoard
 from .repository import PigRepository
 from .text import FontLibrary, FontType
@@ -84,7 +85,7 @@ class RankRenderer:
         self._list(canvas, board.entries[3:])
         d = ImageDraw.Draw(canvas)
         d.line((40, 1238, 680, 1238), fill=(*SUB, 70), width=1)
-        self._text(d, (40, 1250), "全体排行", 14, (*SUB, 220))
+        self._text(d, (40, 1250), board.scope_label, 14, (*SUB, 220))
         self._text(d, (680, 1250), "ROLLPIG RANKING", 14, (*SUB, 220), anchor="ra")
         return canvas.convert("RGB")
 
@@ -270,8 +271,7 @@ class RankRenderer:
             )
         canvas.alpha_composite(ring_layer)
         if image is not None:
-            # 裁成圆形再贴：QQ 头像是方形 JPEG，直接贴会露出方角；
-            # 小猪图本身是圆形透明背景，裁圆后视觉不变。
+            # 裁成圆形再贴
             fitted = ImageOps.fit(image.convert("RGBA"), (size, size), Image.LANCZOS)
             mask = Image.new("L", (size, size), 0)
             ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
@@ -329,7 +329,8 @@ class RankRenderer:
     # ---- 辅助 ----------------------------------------------------------------
 
     def _text(self, drawer, xy, content, size, color, bold=False, anchor=None):
-        drawer.text(xy, content, font=self._font(size, bold), fill=color, anchor=anchor)
+        font = self._font(size, bold)
+        draw_text(drawer, xy, content, font, color, size, anchor=anchor)
 
     def _font(self, size: int, bold: bool = False) -> FontType:
         """优先使用系统 Noto CJK（与视觉稿一致），失败时回退到插件字体。"""

@@ -14,6 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .atlas import AtlasBoard
+from .font_fallback import draw_text
 from .repository import PigRepository
 from .text import FontLibrary, FontType
 
@@ -153,7 +154,7 @@ class AtlasRenderer:
             anchor="ra",
         )
 
-        card_y, card_h = 252, 210
+        card_y, card_h = 268, 205
         recent = self._recent_entries(board)
         for index in range(3):
             bx = box_l + pad + index * (card_w + gap)
@@ -263,7 +264,8 @@ class AtlasRenderer:
         return image
 
     def _text(self, drawer, xy, content, size, color, bold=False, anchor=None):
-        drawer.text(xy, content, font=self._font(size, bold), fill=color, anchor=anchor)
+        font = self._font(size, bold)
+        draw_text(drawer, xy, content, font, color, size, anchor=anchor)
 
     def _font(self, size: int, bold: bool = False) -> FontType:
         """优先系统 Noto CJK（与视觉稿一致），失败回退插件字体。"""
@@ -287,7 +289,12 @@ class AtlasRenderer:
             self._text(d, (680, 1250), right, 14, (*SUB, 220), anchor="ra")
         else:
             self._text(
-                d, (680, 1250), "ROLLPIG ATLAS · SILHOUETTE", 14, (*SUB, 220), anchor="ra"
+                d,
+                (680, 1250),
+                "ROLLPIG ATLAS · SILHOUETTE",
+                14,
+                (*SUB, 220),
+                anchor="ra",
             )
 
     def _save(self, canvas: Image.Image) -> Path | None:
