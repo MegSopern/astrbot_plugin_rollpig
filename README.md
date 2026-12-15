@@ -5,15 +5,19 @@
 # astrbot_plugin_rollpig
 _✨ [astrbot](https://github.com/AstrBotDevs/AstrBot) 今日小猪 ✨_ 
 
-[![Version](https://img.shields.io/badge/Version-1.7.1-red.svg)](https://github.com/MegSopern/astrbot_plugin_rollpig/releases)
+[![Version](https://img.shields.io/badge/Version-1.8.0-red.svg)](https://github.com/MegSopern/astrbot_plugin_rollpig/releases)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![AstrBot](https://img.shields.io/badge/AstrBot-4.24%2B-orange.svg)](https://github.com/Soulter/AstrBot)
 [![GitHub](https://img.shields.io/badge/作者-MegSopern-pink)](https://github.com/MegSopern)
+[![QQ交流群](https://img.shields.io/badge/QQ交流群-813477109-12B7F5.svg?logo=tencentqq&logoColor=white)](https://qm.qq.com/q/KvADd6P6sU)
 
 <img src="https://count.getloli.com/@astrbot_plugin_rollpig?theme=booru-lewd&padding=7&offset=0&align=top&scale=1.0&pixelated=1&darkmode=auto" alt="访客统计" width="90%">
 
 </div>
+
+> [!WARNING]
+> **从低于 1.8.0 的版本升级前，请先备份自定义小猪数据。** 1.8.0 起自定义小猪改存放在插件数据目录；此前若有放在插件安装目录 `resource/` 内的自定义小猪档案与图片，在覆盖式升级时会被清除且无法恢复。升级前请将 `resource/pig.json` 和 `resource/image/` 中你自己添加或修改的那一部分内容另行保存，升级后按下方「自定义小猪」重新放入数据目录。
 
 ## 🌟 项目介绍
 每日用户可随机抽取专属“今日小猪”，并生成配图展示名称、描述和性格。无需繁琐配置，支持自定义猪猪库和素材。抽取历史持久化到 SQLite，排行榜与图鉴按收集到的不同小猪种类实时统计，适合群聊互动或签到，增添聊天趣味。
@@ -101,37 +105,10 @@ pig 你好     → 正常触发（触发词位于消息开头）
 
 ---
 
-## 🐖 新增小猪 🐖
-
-插件资源路径：
+## 🐽 目录结构示例 🐽
 
 ```
-astrbot_plugin_rollpig/resource
-```
-
-- **pig.json** 小猪信息，例如：
-
-```json
-[
-    {
-        "id": "pig",
-        "name": "猪",
-        "description": "普通小猪",
-        "analysis": "你性格温和，喜欢简单的生活，容易满足。在别人眼中可能有些慵懒，但你知道如何享受生活的美好。"
-    }
-]
-```
-
-- **image/** 小猪图片  
-    - 图片命名需和信息中的 `id` 一致  
-    - 支持图片类型：`["png", "jpg", "jpeg", "webp", "gif"]`
-
----
-
-### 🐽 目录结构示例 🐽
-
-```
-astrbot_plugin_rollpig/
+plugins/astrbot_plugin_rollpig/                          # 插件安装目录（升级会被覆盖）
 ├─ main.py               # 插件入口（依赖装配 + 指令声明）
 ├─ rollpig/              # 业务实现
 │  ├─ database.py        # SQLite 持久化（抽取记录 / 保底状态 / 排行聚合）
@@ -141,7 +118,7 @@ astrbot_plugin_rollpig/
 │  ├─ service.py         # 抽取用例（每日次数 / 保底决策）
 │  ├─ ranking.py         # 排行榜聚合
 │  ├─ atlas.py           # 图鉴聚合与分页
-│  ├─ repository.py      # 小猪档案与图片检索
+│  ├─ repository.py      # 内置 + 用户档案合并与图片检索
 │  ├─ renderer.py        # 抽卡卡片渲染
 │  ├─ rank_renderer.py   # 排行榜 9:16 出图
 │  ├─ atlas_renderer.py  # 图鉴 9:16 出图
@@ -149,22 +126,74 @@ astrbot_plugin_rollpig/
 │  ├─ adapter.py         # @ 目标解析与消息链组装
 │  └─ ...
 └─ resource/
-    ├─ pig.json          # 小猪信息数据
+    ├─ pig.json          # 内置小猪档案
     └─ image/
-        └─ pig.png       # 小猪图片（与id对应）
+        └─ pig.png       # 内置小猪图片（与id对应）
+
+plugin_data/astrbot_plugin_rollpig/  # 数据目录（升级不会覆盖）
+├─ rollpig.db            # 抽取历史 / 保底状态
+├─ avatar_cache/         # QQ 头像缓存
+└─ user_pigs/            # 自定义小猪（1.8.0+）
+    ├─ pig.json          # 自定义 / 覆盖的档案
+    └─ image/
+        └─ my_lucky_pig.png
 ```
 
 ---
 
-## 🐖 注意事项 🐖
+## 🐖 自定义小猪 🐖
 
-- 新增小猪时只需在 `pig.json` 添加对象，并将对应图片放到 `image/` 文件夹即可 🐷  
-- 图片自动按 id 匹配，无需在 JSON 中写图片后缀 🐖  
+从 1.8.0 起，自定义小猪统一放在**插件数据目录**，与插件安装目录分离。升级插件（覆盖安装 / git pull）只会更新插件安装目录，不会触碰数据目录，因此你的自定义内容会一直保留。
+
+数据目录路径：
+
+```
+plugin_data/astrbot_plugin_rollpig/user_pigs/
+├─ pig.json      # 自定义档案（可选）
+└─ image/        # 自定义图片（可选）
+```
+
+`pig.json` 为空时只使用内置小猪，除 `disabled_pig_ids` 黑名单外无其他变化。修改 `pig.json` 后需重载插件（或重启 AstrBot）生效。
+
+### 档案规则
+
+`pig.json` 是一个数组，每一项格式与内置小猪档案一致：
+
+```json
+[
+    {
+        "id": "my_lucky_pig",
+        "name": "锦鲤猪",
+        "description": "幸运爆棚",
+        "analysis": "你总是能在关键时刻抽到想要的小猪。"
+    }
+]
+```
+
+按 `id` 与内置小猪档案合并，规则如下：
+
+| 情况 | 结果 |
+| :--- | :--- |
+| 新 id | 追加到抽取池末尾，内置小猪的相对顺序不变 |
+| 与内置相同的 id | 用这一项整条覆盖内置小猪档案（四项都会替换） |
+| 缺字段 | 缺失的名称 / 描述 / 解析会用占位文案补齐 |
+
+- **图片**：放在 `image/`，文件名与 `id` 一致，无需在 JSON 中写后缀；支持 `png`、`jpg`、`jpeg`、`webp`、`gif`。查找时先找数据目录，找不到再回退到内置 `resource/image/`，所以覆盖内置小猪档案时也可以不重传它的图片。
+- **id 命名建议**：内置小猪使用 `pig`、`human` 这类固定 id；自定义小猪建议用 `my_` 开头（如 `my_lucky_pig`），避免与以后新增的内置 id 撞车。此项仅为建议，不强制。
+- **移除小猪**：配置项 `disabled_pig_ids`（小猪黑名单）填入要移除的小猪id，保存后重载插件生效。黑名单会把 id 从抽取池和图鉴中移除；排行榜按历史抽取记录统计，不受黑名单影响。
+
+## 🐖 注意事项 🐖
+- 图片按 id 匹配文件名，无需在 JSON 中写后缀；用户图片优先于内置图片 🐖
+- 修改档案或黑名单后需重载插件才生效 🐷  
 
 ## 🩺 常见问题 🩺
 
 - **安装或重载时提示 `'RollPigPlugin' object has no attribute 'logger'`，插件加载失败**
   1.6.7 及更早版本在 AstrBot **4.24.0 – 4.26.x** 上会出现：这些版本的 `Star` 基类只注入 `context`，不提供 `self.logger`。升级到 **1.6.8** 即可解决；1.6.8 同时兼容 AstrBot 4.27.0+，在这些版本上仍使用框架注入的插件专属 logger。详见 [CHANGELOG](CHANGELOG.md)。
+
+## 💬 QQ 交流群
+
+欢迎加入 [QQ 交流群](https://qm.qq.com/q/KvADd6P6sU)（群号：**813477109**）进行交流和反馈问题与建议。（不点⭐ Star不给进）
 
 ## 🎖️ 致谢
 - 本插件基于[nonebot-plugin-rollpig](https://github.com/Bearlele/nonebot-plugin-rollpig)的核心逻辑进行改造。

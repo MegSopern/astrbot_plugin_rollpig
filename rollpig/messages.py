@@ -10,7 +10,7 @@ from typing import Final
 # 指令交互
 MULTI_TARGET_REJECTED: Final[str] = "一次只能抽取一个小猪哦！"
 ADMIN_TARGET_REJECTED: Final[str] = "你这只小猪，不许对主人不敬！"
-CATALOG_UNAVAILABLE: Final[str] = "小猪信息加载失败，请检查后台报错！"
+CATALOG_UNAVAILABLE: Final[str] = "没有可用的小猪，请检查档案配置或后台报错！"
 
 # 卡片消息
 CARD_PREFIX: Final[str] = "这是你的今日小猪："

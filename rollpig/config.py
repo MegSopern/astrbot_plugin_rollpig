@@ -22,6 +22,7 @@ class PluginSettings:
     pity_streak: int
     pity_weight_factor: float
     rank_limit: int
+    disabled_pig_ids: tuple[str, ...]
     admin_ids: tuple[str, ...]
 
     @classmethod
@@ -39,12 +40,27 @@ class PluginSettings:
             pity_streak=_nonnegative_int(config.get("pity_streak", 3), 3),
             pity_weight_factor=_nonnegative_float(config.get("pity_weight_factor", 0.5), 0.5),
             rank_limit=_positive_int(config.get("rank_limit", 26), 26),
+            disabled_pig_ids=_string_tuple(config.get("disabled_pig_ids", ())),
             admin_ids=tuple(str(item) for item in admin_ids),
         )
 
     def is_admin(self, user_id: str) -> bool:
         """判断用户是否属于全局管理员。"""
         return user_id in self.admin_ids
+
+
+def _string_tuple(value: Any) -> tuple[str, ...]:
+    """把配置里的 id 列表转成去空、去重的字符串元组。"""
+    if isinstance(value, (str, bytes, Mapping)) or not isinstance(value, Iterable):
+        return ()
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in value:
+        text = str(item).strip()
+        if text and text not in seen:
+            seen.add(text)
+            result.append(text)
+    return tuple(result)
 
 
 def _is_bool(value: Any) -> bool:

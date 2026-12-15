@@ -25,7 +25,7 @@ from .rollpig.messages import (
 )
 from .rollpig.models import Pig
 from .rollpig.ranking import RankBoard, RankingService
-from .rollpig.repository import PigRepository
+from .rollpig.repository import PigRepository, ensure_user_pigs_layout
 from .rollpig.service import RollPigService
 
 # 图片渲染依赖 Pillow。任一渲染相关模块导入失败时，插件主体仍可加载，
@@ -89,10 +89,15 @@ class RollPigPlugin(Star):
         data_dir.mkdir(parents=True, exist_ok=True)
         font_dir.mkdir(parents=True, exist_ok=True)  # 兼容旧版：允许用户自行补充字体
 
+        user_pigs_dir = data_dir / "user_pigs"
+        ensure_user_pigs_layout(user_pigs_dir, self.logger)
         self.repository = PigRepository(
             catalog_path=resource_dir / "pig.json",
             image_dir=resource_dir / "image",
             logger=self.logger,
+            user_catalog_path=user_pigs_dir / "pig.json",
+            user_image_dir=user_pigs_dir / "image",
+            disabled_ids=self.settings.disabled_pig_ids,
         )
         self.fonts = None
         self.renderer = None

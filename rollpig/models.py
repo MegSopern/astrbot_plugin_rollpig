@@ -21,7 +21,7 @@ class Pig:
     def from_mapping(cls, raw: Mapping[str, Any]) -> Pig:
         """由 JSON 记录构造；缺字段时回退到统一占位文案。"""
         return cls(
-            id=str(raw.get("id", "")),
+            id=str(raw.get("id", "")).strip(),
             name=str(raw.get("name", messages.UNKNOWN_NAME)),
             description=str(raw.get("description", messages.UNKNOWN_DESCRIPTION)),
             analysis=str(raw.get("analysis", messages.UNKNOWN_ANALYSIS)),
