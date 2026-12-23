@@ -11,22 +11,26 @@
 
 from __future__ import annotations
 
-import math
 import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from .font_fallback import draw_text
+from .rank_layout import (
+    LIST_BOTTOM,
+    LIST_GAP,
+    LIST_TOP,
+    PODIUM_BASE,
+    RankListLayout,
+    plan_rank_list_layout,
+)
 from .ranking import RankBoard
 from .repository import PigRepository
 from .text import FontLibrary, FontType
 
 WIDTH = 720
 HEIGHT = 1280
-PODIUM_SHIFT = 160
-PODIUM_BASE = 676 - PODIUM_SHIFT
-LIST_BOTTOM = 1222
 
 GOLD = (255, 208, 92)
 SILVER = (206, 218, 236)
@@ -82,10 +86,21 @@ class RankRenderer:
         canvas = self._background(board.title)
         top3 = board.entries[:3]
         self._podium(canvas, top3)
-        self._list(canvas, board.entries[3:])
+        layout = self._list(canvas, board.entries[3:])
         d = ImageDraw.Draw(canvas)
         d.line((40, 1238, 680, 1238), fill=(*SUB, 70), width=1)
-        self._text(d, (40, 1250), board.scope_label, 14, (*SUB, 220))
+        footer = board.scope_label
+        # truncated 只在 visible_entries < len(list_entries) 时为真；
+        # entries < 3 时 visible_entries=0 且 truncated=False，不会拼出“前 3 名”。
+        if layout.truncated:
+            shown = 3 + layout.visible_entries
+            footer = f"{footer} · 仅展示前 {shown} 名（共 {len(board.entries)} 人）"
+            self._logger.warning(
+                "排行榜共 %s 人，超出单张容量，仅展示前 %s 名",
+                len(board.entries),
+                shown,
+            )
+        self._text(d, (40, 1250), footer, 14, (*SUB, 220))
         self._text(d, (680, 1250), "ROLLPIG RANKING", 14, (*SUB, 220), anchor="ra")
         return canvas.convert("RGB")
 
@@ -187,15 +202,15 @@ class RankRenderer:
 
     # ---- 双列榜单 ------------------------------------------------------------
 
-    def _list(self, canvas: Image.Image, entries) -> None:
-        if not entries:
-            return
+    def _list(self, canvas: Image.Image, entries) -> RankListLayout:
         # 两列按行数均分、一左一右交替（04 左 / 05 右 / 06 左 …）
-        rows = math.ceil(len(entries) / 2)
-        start = PODIUM_BASE + 16
-        available = LIST_BOTTOM - start
-        card_h = min(48, max(30, int((available - (rows - 1) * 4) / rows)))
-        gap = 4
+        layout = plan_rank_list_layout(len(entries))
+        if not entries:
+            return layout
+        entries = entries[: layout.visible_entries]
+        rows = layout.rows
+        card_h = layout.card_height
+        gap = LIST_GAP
         avatar_size = min(38, max(22, card_h - 10))
         rank_size = min(19, max(14, card_h - 29))
         name_size = min(20, max(14, card_h - 28))
@@ -210,7 +225,8 @@ class RankRenderer:
                     break
                 entry = entries[index]
                 rank = index + 4
-                y = start + row * (card_h + gap)
+                y = LIST_TOP + row * (card_h + gap)
+                # 防御性检查：plan_rank_list_layout 正常情况下已保证不会走到这里。
                 if y + card_h > LIST_BOTTOM:
                     break
                 self._glass_card(canvas, (xs[col], y, xs[col] + col_w, y + card_h))
@@ -236,6 +252,7 @@ class RankRenderer:
                 self._text(d, (nx, cy), name, name_size, (*LIST_TEXT, 255), anchor="lm")
                 self._text(d, (xs[col] + col_w - 14, cy), str(entry.species), num_size,
                            (*ACCENT, 255), bold=True, anchor="rm")
+        return layout
 
     # ---- 绘图基元 ------------------------------------------------------------
 

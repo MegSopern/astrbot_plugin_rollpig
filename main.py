@@ -24,6 +24,7 @@ from .rollpig.messages import (
     RANK_FALLBACK_TEMPLATE,
 )
 from .rollpig.models import Pig
+from .rollpig.rank_layout import MAX_RANK_ENTRIES
 from .rollpig.ranking import RankBoard, RankingService
 from .rollpig.repository import PigRepository, ensure_user_pigs_layout
 from .rollpig.service import RollPigService
@@ -82,6 +83,13 @@ class RollPigPlugin(Star):
             self.config,
             context.get_config().get("admins_id", []),
         )
+        if self.settings.rank_limit_clamped:
+            self.logger.warning(
+                "rank_limit=%s 超过单张榜单上限 %s，已按 %s 生效",
+                self.config.get("rank_limit"),
+                MAX_RANK_ENTRIES,
+                self.settings.rank_limit,
+            )
 
         resource_dir = Path(__file__).parent / "resource"
         font_dir = resource_dir / "font"
