@@ -37,9 +37,9 @@ class PluginSettings:
         """由插件配置字典构造配置对象，缺失或非法值回退默认。"""
         raw_rank_limit = config.get("rank_limit", 26)
         requested_rank_limit = _positive_int(raw_rank_limit, 26)
-        rank_limit_over = requested_rank_limit > MAX_RANK_ENTRIES or (
-            _finite(raw_rank_limit)
-            and not _is_bool(raw_rank_limit)
+        rank_limit_over = (
+            not _is_bool(raw_rank_limit)
+            and _finite(raw_rank_limit)
             and raw_rank_limit > MAX_RANK_ENTRIES
         )
         return cls(
@@ -81,7 +81,11 @@ def _is_bool(value: Any) -> bool:
 
 def _finite(value: Any) -> bool:
     """过滤 inf/nan，避免进入随机加权后抛 ValueError。"""
-    return isinstance(value, (int, float)) and math.isfinite(value)
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return True
+    return isinstance(value, float) and math.isfinite(value)
 
 
 def _positive_int(value: Any, default: int) -> int:

@@ -24,6 +24,7 @@ from .rank_layout import (
     PODIUM_BASE,
     RankListLayout,
     plan_rank_list_layout,
+    rank_truncation_hint,
 )
 from .ranking import RankBoard
 from .repository import PigRepository
@@ -89,15 +90,14 @@ class RankRenderer:
         layout = self._list(canvas, board.entries[3:])
         d = ImageDraw.Draw(canvas)
         d.line((40, 1238, 680, 1238), fill=(*SUB, 70), width=1)
-        footer = board.scope_label
-        # truncated 只在 visible_entries < len(list_entries) 时为真；
-        # entries < 3 时 visible_entries=0 且 truncated=False，不会拼出“前 3 名”。
-        if layout.truncated:
-            shown = 3 + layout.visible_entries
-            footer = f"{footer} · 仅展示前 {shown} 名（共 {len(board.entries)} 人）"
+        shown = min(len(board.entries), 3) + layout.visible_entries
+        total = max(board.total, len(board.entries))
+        hint = rank_truncation_hint(shown, total)
+        footer = f"{board.scope_label} · {hint}" if hint else board.scope_label
+        if hint:
             self._logger.warning(
                 "排行榜共 %s 人，超出单张容量，仅展示前 %s 名",
-                len(board.entries),
+                total,
                 shown,
             )
         self._text(d, (40, 1250), footer, 14, (*SUB, 220))
