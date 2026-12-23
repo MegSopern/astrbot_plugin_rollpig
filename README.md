@@ -5,7 +5,7 @@
 # astrbot_plugin_rollpig
 _✨ [astrbot](https://github.com/AstrBotDevs/AstrBot) 今日小猪 ✨_ 
 
-[![Version](https://img.shields.io/badge/Version-1.8.0-red.svg)](https://github.com/MegSopern/astrbot_plugin_rollpig/releases)
+[![Version](https://img.shields.io/badge/Version-1.8.1-red.svg)](https://github.com/MegSopern/astrbot_plugin_rollpig/releases)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![AstrBot](https://img.shields.io/badge/AstrBot-4.24%2B-orange.svg)](https://github.com/Soulter/AstrBot)
@@ -82,7 +82,7 @@ git clone https://github.com/MegSopern/astrbot_plugin_rollpig
 
 - **硬保底**：连续抽到已收集小猪达到设定次数（默认 3 次）时，下一次必出新种类
 - **软加权**：连续重复次数越多，未收集小猪的抽取权重越高，越容易抽到新种类
-- 相关配置：`pity_streak`（保底次数，设为 0 可关闭保底机制，默认 3）、`pity_weight_factor`（加权系数，设为 0 可关闭软加权）、`rank_limit`（榜单条数，默认 26）
+- 相关配置：`pity_streak`（保底次数，设为 0 可关闭保底机制，默认 3）、`pity_weight_factor`（加权系数，设为 0 可关闭软加权）、`rank_limit`（榜单条数，默认 26，上限 43；超过按 43 处理）
 
 ### 免唤醒词触发（`wake_free_trigger`，默认关闭）
 

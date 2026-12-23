@@ -16,6 +16,7 @@ class RankBoard:
     entries: list[RankEntry]
     scope_label: str
     title: str = "小猪排行"  # 出图大标题；群榜为「小猪群排行」
+    total: int = 0  # 参与排行的总人数，用于截断提示
 
 
 class RankingService:
@@ -29,12 +30,17 @@ class RankingService:
     def global_board(self) -> RankBoard:
         """全场景可用的全局榜。"""
         entries = self._db.global_ranking(self._limit)
-        return RankBoard(self._decorate(entries), "全体排行")
+        return RankBoard(self._decorate(entries), "全体排行", total=self._db.count_users())
 
     def group_board(self, group_id: str) -> RankBoard:
         """指定群内的排行榜。"""
         entries = self._db.group_ranking(group_id, self._limit)
-        return RankBoard(self._decorate(entries), "本群排行", title="小猪群排行")
+        return RankBoard(
+            self._decorate(entries),
+            "本群排行",
+            title="小猪群排行",
+            total=self._db.count_group_users(group_id),
+        )
 
     async def attach_avatars(self, board: RankBoard, cache: AvatarCache) -> RankBoard:
         """渲染前异步预取 QQ 头像并填入条目；失败条目保持空路径由渲染器回退。"""
@@ -45,7 +51,7 @@ class RankingService:
             else entry
             for entry in board.entries
         ]
-        return RankBoard(entries, board.scope_label, title=board.title)
+        return RankBoard(entries, board.scope_label, title=board.title, total=board.total)
 
     def _decorate(self, entries: list[RankEntry]) -> list[RankEntry]:
         """补上代表小猪头像与缺省昵称。"""

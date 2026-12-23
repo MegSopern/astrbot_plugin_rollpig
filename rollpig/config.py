@@ -6,6 +6,8 @@ import math
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
+from .rank_layout import MAX_RANK_ENTRIES
+
 
 @dataclass(frozen=True, slots=True)
 class PluginSettings:
@@ -24,6 +26,7 @@ class PluginSettings:
     rank_limit: int
     disabled_pig_ids: tuple[str, ...]
     admin_ids: tuple[str, ...]
+    rank_limit_clamped: bool = False
 
     @classmethod
     def from_mapping(
@@ -32,6 +35,13 @@ class PluginSettings:
         admin_ids: Iterable[Any] = (),
     ) -> PluginSettings:
         """由插件配置字典构造配置对象，缺失或非法值回退默认。"""
+        raw_rank_limit = config.get("rank_limit", 26)
+        requested_rank_limit = _positive_int(raw_rank_limit, 26)
+        rank_limit_over = (
+            not _is_bool(raw_rank_limit)
+            and _finite(raw_rank_limit)
+            and raw_rank_limit > MAX_RANK_ENTRIES
+        )
         return cls(
             at_view_pig=bool(config.get("at_view_pig", False)),
             at_reply_user=bool(config.get("at_reply_user", True)),
@@ -39,9 +49,10 @@ class PluginSettings:
             daily_draw_limit=_positive_int(config.get("daily_draw_limit", 1), 1),
             pity_streak=_nonnegative_int(config.get("pity_streak", 3), 3),
             pity_weight_factor=_nonnegative_float(config.get("pity_weight_factor", 0.5), 0.5),
-            rank_limit=_positive_int(config.get("rank_limit", 26), 26),
+            rank_limit=min(requested_rank_limit, MAX_RANK_ENTRIES),
             disabled_pig_ids=_string_tuple(config.get("disabled_pig_ids", ())),
             admin_ids=tuple(str(item) for item in admin_ids),
+            rank_limit_clamped=rank_limit_over,
         )
 
     def is_admin(self, user_id: str) -> bool:
@@ -70,11 +81,19 @@ def _is_bool(value: Any) -> bool:
 
 def _finite(value: Any) -> bool:
     """过滤 inf/nan，避免进入随机加权后抛 ValueError。"""
-    return isinstance(value, (int, float)) and math.isfinite(value)
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return True
+    return isinstance(value, float) and math.isfinite(value)
 
 
 def _positive_int(value: Any, default: int) -> int:
-    """把配置转成正整数；非法值回退默认值。"""
+    """把配置转成正整数；非法值回退默认值。
+
+    bool 优先排除；仅接受有限 int/float（float 用 int() 截断，非四舍五入）；
+    字符串数字（如 "50"）、None、nan/inf 均视为非法并回退 default。
+    """
     if _is_bool(value) or not _finite(value):
         return default
     try:
