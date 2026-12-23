@@ -276,6 +276,15 @@ class PigDatabase:
             row = self._conn.execute("SELECT COUNT(DISTINCT user_id) AS n FROM draws").fetchone()
         return int(row["n"]) if row is not None else 0
 
+    def count_group_users(self, group_id: str) -> int:
+        """群内参与排行的用户数。"""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(DISTINCT user_id) AS n FROM draws WHERE group_id = ?",
+                (group_id,),
+            ).fetchone()
+        return int(row["n"]) if row is not None else 0
+
     def count_draws(self) -> int:
         """抽取记录总数（自检用）。"""
         with self._lock:

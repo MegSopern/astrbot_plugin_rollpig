@@ -24,7 +24,7 @@ from .rollpig.messages import (
     RANK_FALLBACK_TEMPLATE,
 )
 from .rollpig.models import Pig
-from .rollpig.rank_layout import MAX_RANK_ENTRIES
+from .rollpig.rank_layout import MAX_RANK_ENTRIES, rank_truncation_hint
 from .rollpig.ranking import RankBoard, RankingService
 from .rollpig.repository import PigRepository, ensure_user_pigs_layout
 from .rollpig.service import RollPigService
@@ -313,12 +313,18 @@ class RollPigPlugin(Star):
 
     @staticmethod
     def _rank_text(board: RankBoard) -> str:
-        """文字降级榜：保留名次、昵称、种类数。"""
+        """文字降级榜：保留名次、昵称、种类数，与图片榜口径一致。"""
+        shown = board.entries[:MAX_RANK_ENTRIES]
         lines = [f"【小猪{board.scope_label}】"]
         lines.extend(
             f"{index}. {entry.nickname} — {entry.species} 种"
-            for index, entry in enumerate(board.entries, 1)
+            for index, entry in enumerate(shown, 1)
         )
+        hint = rank_truncation_hint(
+            len(shown), max(board.total, len(board.entries))
+        )
+        if hint:
+            lines.append(hint)
         return RANK_FALLBACK_TEMPLATE.format(content="\n".join(lines))
 
     async def _send_atlas(self, event: AstrMessageEvent, board: AtlasBoard) -> None:

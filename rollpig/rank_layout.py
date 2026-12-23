@@ -38,36 +38,6 @@ class RankListLayout:
     visible_entries: int
     truncated: bool
 
-    def __post_init__(self) -> None:
-        if self.rows < 0:
-            raise ValueError("rows must be non-negative")
-        if self.rows == 0:
-            if (
-                self.card_height != 0
-                or self.visible_entries != 0
-                or self.truncated
-            ):
-                raise ValueError(
-                    "empty layout requires zero card_height/visible_entries and truncated=False"
-                )
-            return
-        if self.rows > MAX_LIST_ROWS:
-            raise ValueError("rows exceeds MAX_LIST_ROWS")
-        if self.card_height <= 0:
-            raise ValueError("card_height must be positive")
-        expected_card_height = min(
-            MAX_CARD_HEIGHT,
-            (_AVAILABLE_HEIGHT - (self.rows - 1) * LIST_GAP) // self.rows,
-        )
-        if self.card_height != expected_card_height:
-            raise ValueError(
-                f"card_height must be {expected_card_height} for {self.rows} rows"
-            )
-        if not 0 <= self.visible_entries <= self.rows * 2:
-            raise ValueError("visible_entries out of range")
-        if self.total_height > _AVAILABLE_HEIGHT:
-            raise ValueError("layout exceeds available height")
-
     @property
     def total_height(self) -> int:
         """列表区总高度（含行间距）；无条目时为 0。"""
@@ -100,3 +70,8 @@ def plan_rank_list_layout(entry_count: int) -> RankListLayout:
         visible_entries=visible_entries,
         truncated=visible_entries < entry_count,
     )
+
+
+def rank_truncation_hint(shown: int, total: int) -> str:
+    """榜单展示人数少于参与总人数时的提示文案；未截断时返回空串。"""
+    return f"仅展示前 {shown} 名（共 {total} 人）" if total > shown else ""
